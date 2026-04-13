@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活動管理系統</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f4f0; --surface: #ffffff; --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18; --text2: #5c5c58; --text3: #9a9a95;
+    --blue: #185FA5; --blue-light: #E6F1FB; --blue-dark: #0C447C;
+    --green: #0F6E56; --green-light: #E1F5EE;
+    --gray: #5F5E5A; --gray-light: #F1EFE8;
+    --red: #A32D2D; --red-light: #FCEBEB;
+    --radius: 10px; --radius-lg: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18; --surface: #242422; --surface2: #2e2e2b;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.18);
+      --text: #f0efe9; --text2: #a8a8a2; --text3: #6a6a65;
+      --blue-light: #0C447C; --green-light: #085041;
+      --gray-light: #2C2C2A; --red-light: #501313;
+    }
+  }
+  body { font-family: 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+  .login-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 2.5rem 2rem; width: 100%; max-width: 360px; }
+  .login-title { font-size: 20px; font-weight: 500; margin-bottom: 6px; }
+  .login-sub { font-size: 13px; color: var(--text2); margin-bottom: 1.75rem; }
+  .error-msg { font-size: 12px; color: var(--red); margin-top: 8px; min-height: 16px; }
+  .wrapper { max-width: 820px; margin: 0 auto; padding: 2rem 1rem; }
+  header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 2rem; }
+  header h1 { font-size: 22px; font-weight: 500; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 1.75rem; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; text-align: center; }
+  .stat-num { font-size: 26px; font-weight: 500; }
+  .stat-label { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .section-title { font-size: 15px; font-weight: 500; margin-bottom: 0.75rem; }
+  .filter-row { display: flex; gap: 7px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 14px; font-size: 13px; border-radius: 999px; border: 0.5px solid var(--border2); background: transparent; color: var(--text2); cursor: pointer; font-family: inherit; transition: all 0.15s; }
+  .filter-btn.active { background: var(--blue); color: #E6F1FB; border-color: var(--blue); }
+  .activity-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 10px; border-left-width: 3px; border-left-style: solid; }
+  .activity-card.status-upcoming { border-left-color: #378ADD; }
+  .activity-card.status-ongoing { border-left-color: #1D9E75; }
+  .activity-card.status-ended { border-left-color: #888780; opacity: 0.72; }
+  .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .card-title { font-size: 15px; font-weight: 500; }
+  .card-meta { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+  .badge-upcoming { background: var(--blue-light); color: var(--blue-dark); }
+  .badge-ongoing { background: var(--green-light); color: var(--green); }
+  .badge-ended { background: var(--gray-light); color: var(--gray); }
+  .card-desc { font-size: 13px; color: var(--text2); margin-top: 8px; line-height: 1.65; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; gap: 8px; }
+  .card-time { font-size: 12px; color: var(--text3); }
+  .card-actions { display: flex; gap: 6px; }
+  .card-actions button { padding: 4px 12px; font-size: 12px; }
+  .empty { text-align: center; color: var(--text3); font-size: 14px; padding: 2.5rem 0; }
+  .form-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-top: 2rem; }
+  .form-card-title { font-size: 14px; font-weight: 500; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--text2); }
+  input, textarea, select { padding: 8px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 14px; background: var(--surface2); color: var(--text); font-family: inherit; outline: none; width: 100%; transition: border-color 0.15s; }
+  input:focus, textarea:focus, select:focus { border-color: var(--blue); }
+  textarea { resize: vertical; min-height: 80px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+  button { padding: 8px 18px; border-radius: var(--radius); font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 500; border: 0.5px solid var(--border2); background: transparent; color: var(--text); transition: background 0.15s; }
+  button:hover { background: var(--surface2); }
+  button.primary { background: var(--blue); color: #E6F1FB; border-color: var(--blue); }
+  button.primary:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+  button.danger { color: var(--red); border-color: rgba(163,45,45,0.3); }
+  button.danger:hover { background: var(--red-light); }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } .form-group.full { grid-column: 1; } }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-title">活動管理系統</div>
+      <div class="login-sub">請輸入密碼以繼續</div>
+      <input type="password" id="pw-input" placeholder="請輸入密碼" style="width:100%;margin-bottom:8px;" onkeydown="if(event.key==='Enter')checkPw()">
+      <button class="primary" style="width:100%" onclick="checkPw()">進入</button>
+      <div class="error-msg" id="pw-error"></div>
+    </div>
+  </div>
+</div>
+
+<div id="main-app" style="display:none">
+  <div class="wrapper">
+    <header><h1>活動管理系統</h1></header>
+    <div class="stats-row" id="stats"></div>
+    <div class="section-title">活動列表</div>
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="setFilter('all',this)">全部</button>
+      <button class="filter-btn" onclick="setFilter('upcoming',this)">未開始</button>
+      <button class="filter-btn" onclick="setFilter('ongoing',this)">進行中</button>
+      <button class="filter-btn" onclick="setFilter('ended',this)">已結束</button>
+    </div>
+    <div id="list"></div>
+    <div class="form-card">
+      <div class="form-card-title">
+        <span id="form-title">新增活動</span>
+        <button id="btn-cancel" style="display:none;padding:4px 12px;font-size:12px;" onclick="cancelEdit()">取消</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group full"><label>活動名稱</label><input type="text" id="f-name" placeholder="請輸入活動名稱"></div>
+        <div class="form-group full"><label>活動內容</label><textarea id="f-desc" placeholder="請描述活動內容"></textarea></div>
+        <div class="form-group"><label>針對對象</label><input type="text" id="f-target" placeholder="例：大學生、親子家庭"></div>
+        <div class="form-group"><label>狀態</label>
+          <select id="f-status">
+            <option value="upcoming">未開始</option>
+            <option value="ongoing">進行中</option>
+            <option value="ended">已結束</option>
+          </select>
+        </div>
+        <div class="form-group"><label>開始時間</label><input type="datetime-local" id="f-start"></div>
+        <div class="form-group"><label>結束時間</label><input type="datetime-local" id="f-end"></div>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="saveActivity()">儲存活動</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CORRECT_PW = '0975111970';
+  const STORAGE_KEY = 'activity_manager_data';
+  const statusLabel = { upcoming: '未開始', ongoing: '進行中', ended: '已結束' };
+  const statusBadge = { upcoming: 'badge-upcoming', ongoing: 'badge-ongoing', ended: 'badge-ended' };
+  let activities = [], filter = 'all', editingId = null, nextId = 1;
+
+  function checkPw() {
+    const val = document.getElementById('pw-input').value;
+    if (val === CORRECT_PW) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('main-app').style.display = 'block';
+      loadData();
+    } else {
+      document.getElementById('pw-error').textContent = '密碼錯誤，請再試一次';
+      document.getElementById('pw-input').value = '';
+      document.getElementById('pw-input').focus();
+    }
+  }
+
+  function fmt(dt) {
+    if (!dt) return '—';
+    return new Date(dt).toLocaleString('zh-TW', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12: false });
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const data = raw ? JSON.parse(raw) : null;
+      if (data && Array.isArray(data.activities)) {
+        activities = data.activities;
+        nextId = data.nextId || activities.length + 1;
+      }
+    } catch(e) {}
+    render();
+  }
+
+  function saveData() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ activities, nextId })); } catch(e) {}
+  }
+
+  function renderStats() {
+    const c = { upcoming: 0, ongoing: 0, ended: 0 };
+    activities.forEach(a => c[a.status]++);
+    document.getElementById('stats').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${activities.length}</div><div class="stat-label">全部活動</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#185FA5">${c.upcoming + c.ongoing}</div><div class="stat-label">進行中 / 未開始</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#888780">${c.ended}</div><div class="stat-label">已結束</div></div>
+    `;
+  }
+
+  function renderList() {
+    const filtered = filter === 'all' ? activities : activities.filter(a => a.status === filter);
+    const el = document.getElementById('list');
+    if (!filtered.length) { el.innerHTML = '<div class="empty">目前沒有符合條件的活動</div>'; return; }
+    el.innerHTML = filtered.map(a => `
+      <div class="activity-card status-${a.status}">
+        <div class="card-header">
+          <div><div class="card-title">${a.name}</div><div class="card-meta">針對對象：${a.target}</div></div>
+          <span class="badge ${statusBadge[a.status]}">${statusLabel[a.status]}</span>
+        </div>
+        <div class="card-desc">${a.desc}</div>
+        <div class="card-footer">
+          <div class="card-time">開始：${fmt(a.start)}　結束：${fmt(a.end)}</div>
+          <div class="card-actions">
+            <button onclick="editActivity(${a.id})">編輯</button>
+            <button class="danger" onclick="deleteActivity(${a.id})">刪除</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function render() { renderStats(); renderList(); }
+
+  function setFilter(f, btn) {
+    filter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  }
+
+  function saveActivity() {
+    const name = document.getElementById('f-name').value.trim();
+    const desc = document.getElementById('f-desc').value.trim();
+    const target = document.getElementById('f-target').value.trim();
+    const status = document.getElementById('f-status').value;
+    const start = document.getElementById('f-start').value;
+    const end = document.getElementById('f-end').value;
+    if (!name) { alert('請輸入活動名稱'); return; }
+    if (editingId) {
+      const idx = activities.findIndex(a => a.id === editingId);
+      activities[idx] = { id: editingId, name, desc, target, status, start, end };
+      editingId = null;
+    } else {
+      activities.push({ id: nextId++, name, desc, target, status, start, end });
+    }
+    clearForm(); saveData(); render();
+  }
+
+  function editActivity(id) {
+    const a = activities.find(a => a.id === id);
+    editingId = id;
+    document.getElementById('f-name').value = a.name;
+    document.getElementById('f-desc').value = a.desc;
+    document.getElementById('f-target').value = a.target;
+    document.getElementById('f-status').value = a.status;
+    document.getElementById('f-start').value = a.start;
+    document.getElementById('f-end').value = a.end;
+    document.getElementById('form-title').textContent = '編輯活動';
+    document.getElementById('btn-cancel').style.display = '';
+    document.querySelector('.form-card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function deleteActivity(id) {
+    if (!confirm('確定要刪除此活動？')) return;
+    activities = activities.filter(a => a.id !== id);
+    saveData(); render();
+  }
+
+  function cancelEdit() { editingId = null; clearForm(); }
+
+  function clearForm() {
+    ['f-name','f-desc','f-target','f-start','f-end'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-status').value = 'upcoming';
+    document.getElementById('form-title').textContent = '新增活動';
+    document.getElementById('btn-cancel').style.display = 'none';
+  }
+</script>
+</body>
+</html>
